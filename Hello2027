@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 元旦祝福</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0a0a12;
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #stage {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: block;
+  }
+
+  #danmakuLayer {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+
+  .danmaku {
+    position: absolute;
+    top: 0; left: 0;
+    white-space: nowrap;
+    font-weight: bold;
+    text-shadow:
+      0 0 6px #000,
+      0 0 3px #000,
+      2px 2px 4px rgba(0,0,0,0.5);
+    -webkit-text-stroke: 1px rgba(0,0,0,0.85);
+    will-change: transform;
+  }
+
+  #wrongDate, #newYearLabel {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+
+  #wrongDate {
+    font-size: 32px;
+    color: #fff;
+  }
+
+  #newYearLabel {
+    font-size: 88px;
+    font-weight: bold;
+    color: #fff;
+    text-shadow: 0 0 30px rgba(255, 220, 150, 0.8);
+  }
+
+  #blackScreen {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: #000;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+
+  #startOverlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: #fff;
+    cursor: pointer;
+    z-index: 100;
+    letter-spacing: 4px;
+    transition: opacity 0.4s ease;
+  }
+
+  #startOverlay .start-inner {
+    text-align: center;
+    padding: 0 24px;
+  }
+
+  #startOverlay .start-main {
+    font-size: 24px;
+    letter-spacing: 4px;
+  }
+
+  #startOverlay .start-tip {
+    font-size: 14px;
+    opacity: 0.55;
+    margin-top: 16px;
+    letter-spacing: 2px;
+    font-weight: normal;
+  }
+
+  #secretInput {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: transparent;
+    caret-color: transparent;
+    font-size: 14px;
+    z-index: 99;
+    cursor: default;
+    display: none;
+    pointer-events: none;
+  }
+
+  #secretInput.active {
+    pointer-events: auto;
+  }
+
+  /* 通行密钥门 */
+  #passphraseGate {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.88);
+    z-index: 95;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    pointer-events: auto;
+  }
+
+  .gate-box {
+    background: rgba(20, 20, 30, 0.95);
+    border: 2px solid rgba(255, 100, 100, 0.6);
+    border-radius: 12px;
+    padding: 36px 50px 26px;
+    text-align: center;
+    min-width: 420px;
+    max-width: 92%;
+    box-shadow: 0 0 40px rgba(255, 50, 50, 0.3);
+  }
+
+  .gate-title {
+    font-size: 28px;
+    font-weight: bold;
+    color: #ff6b6b;
+    letter-spacing: 4px;
+    margin-bottom: 12px;
+  }
+
+  .gate-subtitle {
+    font-size: 17px;
+    color: #ddd;
+    margin-bottom: 24px;
+  }
+
+  #passphraseInput {
+    width: 100%;
+    padding: 12px 18px;
+    font-size: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 8px;
+    color: #fff;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.3s ease;
+    font-family: inherit;
+    pointer-events: auto;
+    cursor: text;
+  }
+
+  #passphraseInput:focus {
+    border-color: rgba(255, 200, 150, 0.9);
+    box-shadow: 0 0 20px rgba(255, 200, 150, 0.3);
+  }
+
+  #passphraseHint {
+    min-height: 22px;
+    margin-top: 10px;
+    font-size: 15px;
+    color: #fff;
+    transition: color 0.2s ease;
+  }
+
+  #passphraseBtn {
+    margin-top: 12px;
+    padding: 10px 36px;
+    font-size: 17px;
+    background: rgba(255, 200, 150, 0.9);
+    color: #111;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    letter-spacing: 2px;
+    transition: all 0.2s ease;
+    font-family: inherit;
+    pointer-events: auto;
+  }
+
+  #passphraseBtn:hover {
+    background: rgba(255, 220, 180, 1);
+    transform: translateY(-2px);
+  }
+
+  .gate-tip {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.5);
+    margin-top: 8px;
+  }
+
+  #qrHint {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.22);
+    margin-top: 18px;
+    letter-spacing: 2px;
+    text-align: center;
+  }
+
+  #qrArea {
+    margin-top: 6px;
+    display: flex;
+    justify-content: center;
+    padding: 6px;
+    background: #000;
+    border-radius: 4px;
+  }
+
+  #qrCanvas {
+    opacity: 0.06;
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-10px); }
+    40% { transform: translateX(10px); }
+    60% { transform: translateX(-8px); }
+    80% { transform: translateX(8px); }
+  }
+
+  #passphraseInput.shake {
+    animation: shake 0.4s ease;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<div id="danmakuLayer"></div>
+<div id="blackScreen"></div>
+<div id="wrongDate"></div>
+<div id="newYearLabel">元旦快乐！</div>
+<div id="startOverlay">
+  <div class="start-inner">
+    <div class="start-main">点击任意处开始</div>
+    <div class="start-tip">※ 手机端显示异常，建议在电脑端打开</div>
+  </div>
+</div>
+<input id="secretInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" tabindex="-1">
+
+<div id="passphraseGate">
+  <div class="gate-box">
+    <div class="gate-title">SYSTEM LOCKED</div>
+    <div class="gate-subtitle">系统已锁定，请输入通行密钥</div>
+    <input id="passphraseInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="输入通行密钥...">
+    <div id="passphraseHint"></div>
+    <button id="passphraseBtn">确认</button>
+    <div class="gate-tip">输入错误需重新输入</div>
+    <div id="qrHint">或使用手机相机扫描下方区域</div>
+    <div id="qrArea">
+      <canvas id="qrCanvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// =========================================================
+//  配置
+// =========================================================
+const RANGE_START = { year: 2026, month: 12, day: 31 };
+const RANGE_END = { year: 2027, month: 1, day: 1 };
+
+const PASSPHRASE = "2026元旦快乐";
+
+const DANMAKU_HOLD = 9000;
+
+const STAGES = [
+  { text: "初始化系统", duration: 900 },
+  { text: "核对密钥", duration: 1800 },
+  { text: "校验时间戳", duration: 1400 },
+  { text: "解密祝福数据", duration: 2000 },
+  { text: "校准弹幕通道", duration: 1300 },
+  { text: "准备就绪", duration: 1000 },
+];
+
+const BLESSING_POOL = [
+  "元旦快乐！", "新年快乐！★", "愿新的一年，所求皆如愿", "所行皆坦途",
+  "万事顺遂！", "岁岁平安", "喜乐常在 ✧", "愿你所愿皆成真",
+  "新年新气象", "阖家幸福", "前程似锦", "平安喜乐",
+  "所念皆回响", "所愿皆所得", "年年皆胜意", "岁岁常欢愉",
+  "万事胜意！", "喜气洋洋", "福气满满", "好运连连",
+  "愿你被这个世界温柔以待", "新年新希望", "笑口常开", "心想事成",
+  "步步高升", "财源广进", "身体健康", "学业进步",
+  "天天开心 ★", "元气满满", "未来可期", "岁岁今朝",
+  "愿所有美好都奔你而来", "新年快乐！♡", "愿你的每一天都闪闪发光 ✦",
+  "新年好！", "开心！", "顺顺利利", "吉祥如意", "福星高照",
+];
+
+const COLORS = [
+  "#ff6b6b", "#ffa94d", "#ffd43b", "#69db7c", "#4dabf7", "#9775fa",
+  "#f783ac", "#66d9e8", "#ffd43b", "#ffe066", "#d8f5a2",
+];
+
+// =========================================================
+//  DOM
+// =========================================================
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const danmakuLayer = document.getElementById("danmakuLayer");
+const blackScreen = document.getElementById("blackScreen");
+const wrongDate = document.getElementById("wrongDate");
+const startOverlay = document.getElementById("startOverlay");
+const secretInput = document.getElementById("secretInput");
+
+// =========================================================
+//  工具
+// =========================================================
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
+const rand = (min, max) => Math.random() * (max - min) + min;
+const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+// =========================================================
+//  画布尺寸（含 HiDPI 处理）
+// =========================================================
+let W = 0, H = 0, BASE = 0;
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth;
+  H = window.innerHeight;
+  BASE = Math.min(W, H);
+  canvas.width = Math.floor(W * dpr);
+  canvas.height = Math.floor(H * dpr);
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize();
+window.addEventListener("resize", resize);
+
+// =========================================================
+//  主循环
+// =========================================================
+let drawFn = null;
+let lastT = performance.now() / 1000;
+
+function loop(t) {
+  const tt = t / 1000;
+  const dt = Math.min(0.1, tt - lastT);
+  lastT = tt;
+  if (drawFn) {
+    ctx.clearRect(0, 0, W, H);
+    drawFn(tt, dt);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// =========================================================
+//  公共绘制：四角角标
+// =========================================================
+function drawCorners() {
+  const m = BASE * 0.036;
+  const l = BASE * 0.039;
+  const col = "rgba(255,230,153,0.28)";
+  const corners = [
+    [[m, m + l], [m, m], [m + l, m]],
+    [[W - m - l, m], [W - m, m], [W - m, m + l]],
+    [[m, H - m - l], [m, H - m], [m + l, H - m]],
+    [[W - m - l, H - m], [W - m, H - m], [W - m, H - m - l]],
+  ];
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = col;
+  for (const c of corners) {
+    ctx.beginPath();
+    ctx.moveTo(c[0][0], c[0][1]);
+    ctx.lineTo(c[1][0], c[1][1]);
+    ctx.lineTo(c[2][0], c[2][1]);
+    ctx.stroke();
+  }
+}
+
+// =========================================================
+//  阶段 1：加载动画
+// =========================================================
+async function runLoading() {
+  const startTime = performance.now() / 1000;
+  const totalDur = STAGES.reduce((s, x) => s + x.duration, 0) / 1000;
+
+  const particles = [];
+  for (let i = 0; i < 36; i++) {
+    particles.push({
+      angle: Math.random() * Math.PI * 2,
+      radius: rand(0.17, 0.42),
+      speed: rand(0.2, 1.0),
+      size: rand(0.0014, 0.0042),
+      twinkle: Math.random() * Math.PI * 2,
+    });
+  }
+
+  const dots = [];
+  for (let i = 0; i < 10; i++) {
+    dots.push({
+      angleOffset: (i * Math.PI * 2) / 10,
+      radiusOffset: Math.random() * 0.017,
+      speed: rand(1.0, 1.6),
+      size: rand(0.0035, 0.0075),
+    });
+  }
+
+  const hexChars = "0123456789ABCDEF";
+  function makeHex() {
+    let s = "";
+    for (let i = 0; i < 16; i++) {
+      s += hexChars[Math.floor(Math.random() * 16)];
+      if (i % 4 === 3 && i < 15) s += " ";
+    }
+    return s;
+  }
+
+  let hexStr = makeHex();
+  let hexTimer = 0;
+
+  drawFn = (t, dt) => {
+    const elapsed = t - startTime;
+    const progress = Math.max(0, Math.min(1, elapsed / totalDur));
+
+    let acc = 0;
+    let stageIdx = STAGES.length - 1;
+    let stageTime = 0;
+    for (let i = 0; i < STAGES.length; i++) {
+      const d = STAGES[i].duration / 1000;
+      if (elapsed < acc + d) {
+        stageIdx = i;
+        stageTime = elapsed - acc;
+        break;
+      }
+      acc += d;
+    }
+
+    hexTimer -= dt;
+    if (hexTimer <= 0) {
+      hexTimer = 0.08;
+      hexStr = makeHex();
+    }
+
+    for (const p of particles) {
+      p.angle += p.speed * dt;
+      p.twinkle += dt * 3;
+    }
+
+    const cx = W * 0.5;
+    const cy = H * 0.42;
+    const outerR = BASE * 0.122;
+    const innerR = BASE * 0.086;
+    const progressR = BASE * 0.136;
+    const angle = t * 2.2;
+    const pulse = 1 + Math.sin(t * 2.5) * 0.08;
+
+    for (let i = 0; i < 3; i++) {
+      const r = BASE * 0.21 + i * BASE * 0.062;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,0.03)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    drawCorners();
+
+    for (const p of particles) {
+      const px = cx + Math.cos(p.angle) * p.radius * BASE;
+      const py = cy + Math.sin(p.angle) * p.radius * BASE;
+      const tw = 0.5 + 0.5 * Math.sin(p.twinkle);
+      const a = 0.15 + tw * 0.4;
+      const sz = p.size * BASE;
+      ctx.beginPath();
+      ctx.arc(px, py, sz, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,242,191," + a + ")";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px, py, sz * 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255," + (a * 0.9) + ")";
+      ctx.fill();
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const r = (outerR + BASE * 0.042 + i * BASE * 0.025) * pulse;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,230,153,0.035)";
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, progressR, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    if (progress > 0) {
+      const endAngle = -Math.PI * 0.5 + progress * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, progressR, -Math.PI * 0.5, endAngle);
+      ctx.strokeStyle = "rgba(255,230,153,0.9)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      const tx = cx + Math.cos(endAngle) * progressR;
+      const ty = cy + Math.sin(endAngle) * progressR;
+      ctx.beginPath();
+      ctx.arc(tx, ty, BASE * 0.007, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,242,179,0.4)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(tx, ty, BASE * 0.0042, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,1)";
+      ctx.fill();
+    }
+
+    const arcLen = Math.PI * 1.3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, angle, angle + arcLen);
+    ctx.strokeStyle = "rgba(255,242,191,0.95)";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, angle + Math.PI, angle + Math.PI + arcLen * 0.55);
+    ctx.strokeStyle = "rgba(255,217,128,0.45)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    const innerAngle = -angle * 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, innerR, innerAngle, innerAngle + Math.PI * 1.15);
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    const pulseR = BASE * 0.036 * pulse;
+    ctx.beginPath();
+    ctx.arc(cx, cy, pulseR * 1.4, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,230,153,0.18)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,242,191,0.9)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, pulseR * 0.6, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, pulseR * 0.32, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,217,128,1)";
+    ctx.fill();
+
+    for (const d of dots) {
+      const a = angle * d.speed + d.angleOffset;
+      const r = outerR + BASE * 0.028 + d.radiusOffset * BASE;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      const sz = d.size * BASE;
+      ctx.beginPath();
+      ctx.arc(px, py, sz * 1.6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,242,191,0.25)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px, py, sz, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,242,191,0.85)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px, py, sz * 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,1)";
+      ctx.fill();
+    }
+
+    const hexY = cy + outerR * 1.7;
+    const stageY = cy + outerR * 2.4;
+    const dotsY = cy + outerR * 3.1;
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.font = "bold " + Math.max(12, BASE * 0.025) + 'px "Consolas", "Courier New", monospace';
+    ctx.fillStyle = "rgba(255,217,140,0.55)";
+    ctx.fillText(hexStr, cx, hexY);
+
+    const dotsN = Math.floor(stageTime * 3) % 4;
+    const stageText = STAGES[stageIdx].text + ".".repeat(dotsN);
+    const fs = Math.max(16, BASE * 0.033);
+    ctx.font = "bold " + fs + 'px "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = "rgba(255,242,204,0.92)";
+    ctx.fillText(stageText, cx, stageY);
+
+    const dotSpacing = BASE * 0.036;
+    const startX = cx - (STAGES.length - 1) * dotSpacing * 0.5;
+    for (let i = 0; i < STAGES.length; i++) {
+      const px = startX + i * dotSpacing;
+      const isCur = i === stageIdx;
+      const isDone = i < stageIdx;
+      const r = isCur ? BASE * 0.007 : BASE * 0.005;
+      let col;
+      if (isCur) col = "rgba(255,242,191,0.95)";
+      else if (isDone) col = "rgba(255,217,128,0.6)";
+      else col = "rgba(255,255,255,0.2)";
+      ctx.beginPath();
+      ctx.arc(px, dotsY, r, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      if (isCur) {
+        ctx.beginPath();
+        ctx.arc(px, dotsY, r * 2, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,242,191,0.15)";
+        ctx.fill();
+      }
+    }
+  };
+
+  await sleep(totalDur * 1000 + 100);
+  drawFn = null;
+}
+
+// =========================================================
+//  阶段 2：入侵警告
+// =========================================================
+async function runWarning() {
+  const startTime = performance.now() / 1000;
+  const TOTAL_WARN = 2.9;
+  const WHITE_FLASH = 0.15;
+  const DISSOLVE = 0.85;
+  const TOTAL = TOTAL_WARN + WHITE_FLASH + DISSOLVE;
+
+  let glitchBlocks = [];
+  let glitchTimer = 0;
+  const shake = { x: 0, y: 0 };
+  let shakeTimer = 0;
+  let hexStr = "";
+  let hexTimer = 0;
+
+  const hexChars = "0123456789ABCDEF";
+  function makeHex28() {
+    let s = "";
+    for (let i = 0; i < 28; i++) {
+      s += hexChars[Math.floor(Math.random() * 16)];
+      if (i % 4 === 3 && i < 27) s += " ";
+    }
+    return s;
+  }
+
+  function drawWarn(t, dt) {
+    glitchTimer -= dt;
+    if (glitchTimer <= 0) {
+      glitchTimer = rand(0.03, 0.08);
+      glitchBlocks = [];
+      const n = randInt(2, 5);
+      for (let i = 0; i < n; i++) {
+        glitchBlocks.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          w: rand(50, W * 0.7),
+          h: rand(4, 24),
+          color:
+            Math.random() > 0.4
+              ? "rgba(255,51,51," + rand(0.2, 0.6) + ")"
+              : "rgba(255,255,255," + rand(0.15, 0.4) + ")",
+        });
+      }
+    }
+
+    shakeTimer -= dt;
+    if (shakeTimer <= 0) {
+      shakeTimer = 0.03;
+      shake.x = rand(-4, 4);
+      shake.y = rand(-4, 4);
+    }
+
+    const cx = W * 0.5;
+    const cy = H * 0.5;
+    const ox = shake.x;
+    const oy = shake.y;
+
+    const flash = 0.5 + 0.5 * Math.sin(t * 8);
+    ctx.fillStyle = "rgba(184,15,15," + (0.6 + flash * 0.3) + ")";
+    ctx.fillRect(0, 0, W, H);
+
+    const pulse = 0.5 + 0.5 * Math.sin(t * 6);
+    ctx.beginPath();
+    ctx.arc(cx, cy, BASE * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,51,38," + (0.12 + pulse * 0.15) + ")";
+    ctx.fill();
+
+    for (let ly = 0; ly < H; ly += 6) {
+      ctx.fillStyle = "rgba(0,0,0,0.14)";
+      ctx.fillRect(ox, ly + oy, W, 1.5);
+    }
+
+    const scanY = ((t * 520) % (H + BASE * 0.12)) - BASE * 0.06;
+    ctx.fillStyle = "rgba(255,102,77,0.16)";
+    ctx.fillRect(0, scanY, W, BASE * 0.06);
+
+    const bt = BASE * 0.008;
+    ctx.fillStyle = "rgba(255,235,235," + (0.7 + flash * 0.3) + ")";
+    ctx.fillRect(ox, oy, W, bt);
+    ctx.fillRect(ox, H - bt + oy, W, bt);
+    ctx.fillRect(ox, oy, bt, H);
+    ctx.fillRect(W - bt + ox, oy, bt, H);
+
+    for (const g of glitchBlocks) {
+      ctx.fillStyle = g.color;
+      ctx.fillRect(g.x + ox, g.y + oy, g.w, g.h);
+    }
+
+    const margin = W * 0.04;
+    const top
