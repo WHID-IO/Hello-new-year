@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2029 元旦祝福</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #020c06;
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #stage { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+  #danmakuLayer {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    overflow: hidden; pointer-events: none; transition: opacity 0.5s ease;
+  }
+  .danmaku {
+    position: absolute; top: 0; left: 0;
+    white-space: nowrap; font-weight: bold;
+    text-shadow: 0 0 6px #000, 0 0 3px #000, 2px 2px 4px rgba(0,0,0,0.5);
+    -webkit-text-stroke: 1px rgba(0,0,0,0.85);
+    will-change: transform;
+  }
+  #wrongDate, #newYearLabel {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    display: none; align-items: center; justify-content: center;
+    text-align: center; pointer-events: none; opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  #wrongDate { font-size: 32px; color: #fff; }
+  #wrongDate.mobile {
+    flex-direction: column;
+    font-size: clamp(18px, 5.6vw, 26px);
+    line-height: 1.55;
+    letter-spacing: 1px;
+    padding: 0 6vw;
+  }
+  #wrongDate.mobile .wrong-line {
+    display: block;
+    white-space: nowrap;
+    margin: 2px 0;
+  }
+  #newYearLabel {
+    font-size: 88px; font-weight: bold; color: #fff;
+    text-shadow: 0 0 30px rgba(0, 230, 118, 0.9), 0 0 60px rgba(124, 77, 255, 0.55);
+  }
+  #blackScreen {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: #000; display: none; opacity: 0;
+    transition: opacity 0.6s ease; pointer-events: none;
+  }
+  #startOverlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.92);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; color: #00e676; cursor: pointer;
+    z-index: 100; letter-spacing: 4px; transition: opacity 0.4s ease;
+  }
+  #startOverlay .start-inner { text-align: center; padding: 0 24px; }
+  #startOverlay .start-main { font-size: 24px; letter-spacing: 4px; }
+  #startOverlay .start-tip {
+    font-size: 14px; opacity: 0.55; margin-top: 16px;
+    letter-spacing: 2px; font-weight: normal; color: #fff;
+  }
+  #secretInput {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0; border: none; outline: none; background: transparent;
+    color: transparent; caret-color: transparent; font-size: 14px;
+    z-index: 99; cursor: default; display: none; pointer-events: none;
+  }
+  #secretInput.active { pointer-events: auto; }
+  #passphraseGate {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(2, 8, 5, 0.92); z-index: 95; opacity: 0;
+    transition: opacity 0.6s ease; pointer-events: auto;
+  }
+  .gate-box {
+    background: rgba(8, 20, 14, 0.95);
+    border: 2px solid rgba(0, 230, 118, 0.55);
+    border-radius: 12px; padding: 36px 50px 26px;
+    text-align: center; min-width: 420px; max-width: 92%;
+    box-shadow: 0 0 40px rgba(0, 230, 118, 0.28), 0 0 80px rgba(124, 77, 255, 0.18);
+  }
+  .gate-title {
+    font-size: 28px; font-weight: bold; color: #00e676;
+    letter-spacing: 4px; margin-bottom: 12px;
+  }
+  .gate-subtitle { font-size: 17px; color: #def; margin-bottom: 24px; }
+  #passphraseInput {
+    width: 100%; padding: 12px 18px; font-size: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(0, 230, 118, 0.3);
+    border-radius: 8px; color: #fff; text-align: center;
+    outline: none; transition: border-color 0.3s ease;
+    font-family: inherit; pointer-events: auto; cursor: text;
+  }
+  #passphraseInput:focus {
+    border-color: rgba(0, 230, 118, 0.9);
+    box-shadow: 0 0 20px rgba(0, 230, 118, 0.3);
+  }
+  #passphraseHint { min-height: 22px; margin-top: 10px; font-size: 15px; color: #fff; transition: color 0.2s ease; }
+  #passphraseBtn {
+    margin-top: 12px; padding: 10px 36px; font-size: 17px;
+    background: rgba(0, 230, 118, 0.92); color: #041a0c;
+    border: none; border-radius: 8px; cursor: pointer;
+    font-weight: bold; letter-spacing: 2px;
+    transition: all 0.2s ease; font-family: inherit; pointer-events: auto;
+  }
+  #passphraseBtn:hover { background: rgba(105, 240, 174, 1); transform: translateY(-2px); }
+  .gate-tip { font-size: 13px; color: rgba(255, 255, 255, 0.45); margin-top: 8px; }
+  #qrHint {
+    font-size: 11px; color: rgba(255, 255, 255, 0.22);
+    margin-top: 18px; letter-spacing: 2px; text-align: center;
+  }
+  #qrArea {
+    margin-top: 6px; display: flex; justify-content: center;
+    padding: 6px; background: #000; border-radius: 4px;
+  }
+  #qrCanvas { opacity: 0.06; display: block; image-rendering: pixelated; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-10px); }
+    40% { transform: translateX(10px); }
+    60% { transform: translateX(-8px); }
+    80% { transform: translateX(8px); }
+  }
+  #passphraseInput.shake { animation: shake 0.4s ease; }
+  @media (max-width: 640px) {
+    .gate-box { padding: 26px 22px 20px; min-width: 0; width: 90vw; }
+    .gate-title { font-size: 22px; letter-spacing: 2px; }
+    .gate-subtitle { font-size: 14px; margin-bottom: 18px; }
+    #passphraseInput { font-size: 17px; padding: 10px 12px; }
+    #passphraseBtn { font-size: 15px; padding: 9px 28px; }
+    #qrHint { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<div id="danmakuLayer"></div>
+<div id="blackScreen"></div>
+<div id="wrongDate"></div>
+<div id="newYearLabel">2030元旦快乐！</div>
+<div id="startOverlay">
+  <div class="start-inner">
+    <div class="start-main">点击任意处开始</div>
+    <div class="start-tip">※ 手机端显示异常，建议在电脑端打开</div>
+  </div>
+</div>
+<input id="secretInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" tabindex="-1">
+
+<div id="passphraseGate">
+  <div class="gate-box">
+    <div class="gate-title">SYSTEM LOCKED</div>
+    <div class="gate-subtitle">系统已锁定，请输入通行密钥</div>
+    <input id="passphraseInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="输入通行密钥...">
+    <div id="passphraseHint"></div>
+    <button id="passphraseBtn">确认</button>
+    <div class="gate-tip">输入错误需重新输入</div>
+    <div id="qrHint">或使用手机相机扫描下方区域</div>
+    <div id="qrArea">
+      <canvas id="qrCanvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// =========================================================
+//  配置
+// =========================================================
+const RANGE_START = { year: 2029, month: 12, day: 31 };
+const RANGE_END = { year: 2030, month: 1, day: 1 };
+const PASSPHRASE = "2030元旦快乐";
+const DANMAKU_HOLD = 9000;
+
+const STAGES = [
+  { text: "唤醒种子", duration: 900 },
+  { text: "汲取甘露", duration: 1800 },
+  { text: "舒展藤蔓", duration: 1400 },
+  { text: "凝结年轮", duration: 2000 },
+  { text: "点亮萤火", duration: 1300 },
+  { text: "准备就绪", duration: 1000 },
+];
+
+const BLESSING_POOL = [
+  "2030，你好！", "新年快乐！✿", "愿新的一年，根深叶茂", "所向皆顺遂",
+  "岁岁平安，年年如意", "喜乐常在 ❋", "愿所求皆所愿",
+  "新年新境界", "家和万事兴", "前程似锦，不负韶华",
+  "所念皆回响", "所愿皆所得", "年年皆胜意", "岁岁常欢愉",
+  "万事胜意！", "喜气盈门", "福星高照", "好运连连",
+  "愿你被这个世界温柔以待", "新年新希望", "笑口常开", "心想事成",
+  "步步高升", "财源广进", "身体健康", "学业进步",
+  "天天开心 ✿", "元气满满", "未来可期", "岁岁今朝",
+  "愿所有美好都奔你而来", "新年快乐！❀", "愿你的每一天都闪闪发光 ✦",
+  "新年好！", "开心！", "顺顺利利", "吉祥如意", "鸿运当头",
+];
+
+const COLORS = [
+  "#00e676", "#00c853", "#69f0ae", "#7c4dff", "#b388ff", "#ffffff",
+];
+
+// =========================================================
+//  DOM
+// =========================================================
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const danmakuLayer = document.getElementById("danmakuLayer");
+const blackScreen = document.getElementById("blackScreen");
+const wrongDate = document.getElementById("wrongDate");
+const startOverlay = document.getElementById("startOverlay");
+const secretInput = document.getElementById("secretInput");
+
+// =========================================================
+//  工具
+// =========================================================
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
+const rand = (min, max) => Math.random() * (max - min) + min;
+const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+function isMobileDevice() {
+  const ua = navigator.userAgent || "";
+  if (/Mobi|Android|iPhone|iPad|iPod|Windows Phone|HarmonyOS/i.test(ua)) return true;
+  try {
+    if (window.matchMedia) {
+      const coarse = window.matchMedia("(pointer: coarse)").matches;
+      const minSide = Math.min(window.screen.width, window.screen.height);
+      if (coarse && minSide < 820) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+// =========================================================
+//  画布尺寸
+// =========================================================
+let W = 0, H = 0, BASE = 0;
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth;
+  H = window.innerHeight;
+  BASE = Math.min(W, H);
+  canvas.width = Math.floor(W * dpr);
+  canvas.height = Math.floor(H * dpr);
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize();
+window.addEventListener("resize", resize);
+
+// =========================================================
+//  主循环
+// =========================================================
+let drawFn = null;
+let lastT = performance.now() / 1000;
+function loop(t) {
+  const tt = t / 1000;
+  const dt = Math.min(0.1, tt - lastT);
+  lastT = tt;
+  if (drawFn) {
+    ctx.clearRect(0, 0, W, H);
+    drawFn(tt, dt);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// =========================================================
+//  阶段 1：同心年轮 + 螺旋藤蔓 + 萤火虫
+// =========================================================
+async function runLoading() {
+  const startTime = performance.now() / 1000;
+  const totalDur = STAGES.reduce((s, x) => s + x.duration, 0) / 1000;
+
+  const centerX = W * 0.5;
+  const centerY = H * 0.42;
+
+  const vines = [
+    { phase: 0, color: "rgba(0, 230, 118, 0.85)", lineColor: "rgba(0, 230, 118, 0.6)", spin: 0.55, points: 60, radiusGrow: BASE * 0.46 },
+    { phase: Math.PI * 2 / 3, color: "rgba(124, 77, 255, 0.85)", lineColor: "rgba(124, 77, 255, 0.6)", spin: 0.55, points: 60, radiusGrow: BASE * 0.46 },
+    { phase: Math.PI * 4 / 3, color: "rgba(105, 240, 174, 0.85)", lineColor: "rgba(105, 240, 174, 0.6)", spin: 0.55, points: 60, radiusGrow: BASE * 0.46 },
+  ];
+
+  const fireflies = [];
+  for (let i = 0; i < 55; i++) {
+    fireflies.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      phase: Math.random() * Math.PI * 2,
+      speed: rand(0.3, 1.0),
+      size: rand(1.4, 3.2),
+      hue: Math.random() < 0.5 ? "0, 230, 118" : "124, 77, 255",
+    });
+  }
+
+  const groundDots = [];
+  for (let i = 0; i < 70; i++) {
+    groundDots.push({
+      x: Math.random() * W,
+      y: H - Math.random() * H * 0.12,
+      r: rand(1, 3),
+      a: rand(0.2, 0.5),
+      tw: Math.random() * Math.PI * 2,
+      hue: Math.random() < 0.6 ? "0, 230, 118" : "105, 240, 174",
+    });
+  }
+
+  drawFn = (t, dt) => {
+    const elapsed = t - startTime;
+    const progress = Math.max(0, Math.min(1, elapsed / totalDur));
+
+    let acc = 0, stageIdx = STAGES.length - 1, stageTime = 0;
+    for (let i = 0; i < STAGES.length; i++) {
+      const d = STAGES[i].duration / 1000;
+      if (elapsed < acc + d) {
+        stageIdx = i;
+        stageTime = elapsed - acc;
+        break;
+      }
+      acc += d;
+    }
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, "#03160a");
+    bgGrad.addColorStop(0.55, "#020c06");
+    bgGrad.addColorStop(1, "#010603");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    for (let i = 0; i < 6; i++) {
+      const ringP = ((t * 0.35 + i * 0.18) % 1);
+      const r = BASE * 0.08 + ringP * BASE * 0.5;
+      const alpha = (1 - ringP) * 0.45;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, r, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(0, 230, 118, " + alpha + ")";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, r * 0.92, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(105, 240, 174, " + (alpha * 0.5) + ")";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    for (const d of groundDots) {
+      d.tw += dt * 2;
+      const a = d.a * (0.5 + 0.5 * Math.sin(d.tw));
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + d.hue + ", " + a + ")";
+      ctx.fill();
+    }
+
+    for (const f of fireflies) {
+      f.phase += dt * f.speed;
+      f.x += Math.sin(f.phase * 1.3) * 12 * dt;
+      f.y += Math.cos(f.phase * 0.9) * 10 * dt - 6 * dt;
+      if (f.x < -10) f.x = W + 10;
+      if (f.x > W + 10) f.x = -10;
+      if (f.y < -10) f.y = H + 10;
+      if (f.y > H + 10) f.y = -10;
+
+      const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(f.phase * 1.5));
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.size * 3, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + f.hue + ", " + (twinkle * 0.15) + ")";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + f.hue + ", " + twinkle + ")";
+      ctx.fill();
+    }
+
+    const grow = Math.min(1, elapsed / (totalDur * 0.85));
+    for (const vine of vines) {
+      const visibleCount = Math.floor(vine.points * grow);
+      if (visibleCount < 2) continue;
+
+      ctx.beginPath();
+      for (let i = 0; i < visibleCount; i++) {
+        const p = i / vine.points;
+        const a = t * vine.spin + vine.phase + p * Math.PI * 3.2;
+        const r = p * vine.radiusGrow;
+        const x = centerX + Math.cos(a) * r;
+        const y = centerY + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = vine.lineColor;
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      for (let i = 0; i < visibleCount; i += 3) {
+        const p = i / vine.points;
+        const a = t * vine.spin + vine.phase + p * Math.PI * 3.2;
+        const r = p * vine.radiusGrow;
+        const x = centerX + Math.cos(a) * r;
+        const y = centerY + Math.sin(a) * r;
+        const sz = 2 + p * 3;
+        ctx.beginPath();
+        ctx.arc(x, y, sz, 0, Math.PI * 2);
+        ctx.fillStyle = vine.color;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x, y, sz * 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = vine.color.replace("0.85", "0.16");
+        ctx.fill();
+      }
+    }
+
+    const pulse = 1 + Math.sin(t * 3) * 0.15;
+    const coreR = BASE * 0.022 * pulse;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, coreR * 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0, 230, 118, 0.16)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, coreR * 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0, 230, 118, 0.55)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, coreR, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(210, 255, 230, 0.95)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, coreR * 0.55, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 255, 255, 1)";
+    ctx.fill();
+
+    const dotsN = Math.floor(stageTime * 3) % 4;
+    const stageText = STAGES[stageIdx].text + ".".repeat(dotsN);
+    ctx.font = "bold " + Math.max(16, BASE * 0.032) + 'px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(105, 240, 174, 0.95)";
+    ctx.fillText(stageText, W * 0.5, H * 0.74);
+
+    const dotSpacing = BASE * 0.04;
+    const startX = W * 0.5 - (STAGES.length - 1) * dotSpacing * 0.5;
+    for (let i = 0; i < STAGES.length; i++) {
+      const px = startX + i * dotSpacing;
+      const isCur = i === stageIdx;
+      const isDone = i < stageIdx;
+      const r = isCur ? BASE * 0.008 : BASE * 0.005;
+      let col;
+      if (isCur) col = "rgba(105, 240, 174, 0.95)";
+      else if (isDone) col = "rgba(124, 77, 255, 0.75)";
+      else col = "rgba(255, 255, 255, 0.2)";
+      ctx.beginPath();
+      ctx.arc(px, H * 0.79, r, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      if (isCur) {
+        ctx.beginPath();
+        ctx.arc(px, H * 0.79, r * 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 230, 118, 0.16)";
+        ctx.fill();
+      }
+    }
+  };
+
+  await sleep(totalDur * 1000 + 100);
+  drawFn = null;
+}
+
+// =========================================================
+//  阶段 2：翡翠侵蚀 + 藤蔓蔓延 + 数据洪流
+// =========================================================
+async function runWarning() {
+  const startTime = performance.now() / 1000;
+  const TOTAL_WARN = 3.2;
+  const WHITE_FLASH = 0.2;
+  const DISSOLVE = 0.9;
+  const TOTAL = TOTAL_WARN + WHITE_FLASH + DISSOLVE;
+
+  const cornerVines = [];
+  const corners = [
+    { x: 0, y: 0, dx: 1, dy: 1, base: 0.5 },
+    { x: W, y: 0, dx: -1, dy: 1, base: 2.0 },
+    { x: W, y: H, dx: -1, dy: -1, base: 3.5 },
+    { x: 0, y: H, dx: 1, dy: -1, base: 5.0 },
+  ];
+  for (const c of corners) {
+    const points = [{ x: c.x, y: c.y }];
+    let x = c.x, y = c.y;
+    let a = Math.atan2(c.dy, c.dx);
+    for (let j = 0; j < 12; j++) {
+      a += rand(-0.55, 0.55);
+      const segLen = BASE * rand(0.09, 0.18);
+      x += Math.cos(a) * segLen;
+      y += Math.sin(a) * segLen;
+      points.push({ x, y });
+    }
+    cornerVines.push({ points, base: c.base });
+  }
+
+  const columns = 32;
+  const charSet = "0123456789ABCDEF";
+  const dataColumns = [];
+  for (let i = 0; i < columns; i++) {
+    const chars = [];
+    for (let j = 0; j < 8; j++) chars.push(charSet[Math.floor(Math.random() * 16)]);
+    dataColumns.push({
+      x: (i + 0.5) * (W / columns),
+      y: Math.random() * H * 1.2,
+      speed: rand(80, 220),
+      chars,
+      len: chars.length,
+    });
+  }
+
+  const leaves = [];
+  for (let i = 0; i < 80; i++) {
+    leaves.push({
+      x: Math.random() * W,
+      y: -Math.random() * H,
+      r: rand(1.5, 3.5),
+      speed: rand(40, 120),
+      wobble: Math.random() * Math.PI * 2,
+      alpha: rand(0.35, 0.85),
+      hue: Math.random() < 0.6 ? "0, 230, 118" : "105, 240, 174",
+    });
+  }
+
+  let hexStr = "";
+  let hexTimer = 0;
+  function makeHex() {
+    let s = "";
+    for (let i = 0; i < 24; i++) {
+      s += charSet[Math.floor(Math.random() * 16)];
+      if (i % 4 === 3 && i < 23) s += " ";
+    }
+    return s;
+  }
+
+  function drawWarn(t, dt) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+
+    const grad = ctx.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+    grad.addColorStop(0, "rgba(0, 230, 118, " + (0.38 + pulse * 0.22) + ")");
+    grad.addColorStop(0.42, "rgba(8, 60, 30, 0.86)");
+    grad.addColorStop(1, "rgba(2, 12, 6, 0.96)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    for (let ly = 0; ly < H; ly += 5) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+      ctx.fillRect(0, ly, W, 1.2);
+    }
+
+    ctx.font = "bold " + Math.max(11, BASE * 0.02) + 'px "Consolas", monospace';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const col of dataColumns) {
+      col.y += col.speed * dt;
+      if (col.y > H + col.len * 18) {
+        col.y = -col.len * 18;
+        for (let j = 0; j < col.len; j++) col.chars[j] = charSet[Math.floor(Math.random() * 16)];
+      }
+      for (let j = 0; j < col.len; j++) {
+        const y = col.y - j * 18;
+        if (y < -10 || y > H + 10) continue;
+        const alpha = Math.max(0, 1 - j / col.len) * 0.45;
+        ctx.fillStyle = "rgba(0, 230, 118, " + alpha + ")";
+        ctx.fillText(col.chars[j], col.x, y);
+      }
+    }
+
+    for (const l of leaves) {
+      l.y += l.speed * dt;
+      l.wobble += dt * 3;
+      l.x += Math.sin(l.wobble) * 30 * dt;
+      if (l.y > H + 10) {
+        l.y = -10;
+        l.x = Math.random() * W;
+      }
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + l.hue + ", " + l.alpha + ")";
+      ctx.fill();
+    }
+
+    const grow = Math.min(1, t / 2.4);
+    for (const cv of cornerVines) {
+      const vis = Math.max(2, Math.floor(cv.points.length * grow));
+      ctx.beginPath();
+      for (let i = 0; i < vis; i++) {
+        if (i === 0) ctx.moveTo(cv.points[0].x, cv.points[0].y);
+        else ctx.lineTo(cv.points[i].x, cv.points[i].y);
+      }
+      ctx.strokeStyle = "rgba(0, 230, 118, " + (0.75 + pulse * 0.25) + ")";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(0, 230, 118, 0.15)";
+      ctx.lineWidth = 12;
+      ctx.stroke();
+
+      for (let i = 0; i < vis; i += 2) {
+        const pt = cv.points[i];
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(105, 240, 174, " + (0.7 + pulse * 0.3) + ")";
+        ctx.fill();
+      }
+    }
+
+    const coreR = BASE * 0.13 * (0.85 + pulse * 0.25);
+    ctx.beginPath();
+    ctx.arc(W * 0.5, H * 0.5, coreR * 2.4, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(124, 77, 255, 0.14)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(W * 0.5, H * 0.5, coreR * 1.3, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0, 230, 118, 0.35)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(W * 0.5, H * 0.5, coreR * 0.65, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(210, 255, 230, 0.95)";
+    ctx.fill();
+
+    const margin = W * 0.04;
+    const smallFs = Math.max(11, BASE * 0.018);
+    ctx.font = "bold " + smallFs + 'px "Consolas", monospace';
+    ctx.fillStyle = "rgba(105, 240, 174, 0.85)";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("BIO-HAZARD // 0x2F00", margin, margin * 0.9);
+    ctx.textAlign = "right";
+    ctx.fillText("SPREAD: 94.7%", W - margin, margin * 0.9);
+
+    const fs = Math.floor(BASE * 0.13);
+    ctx.font = "bold " + fs + 'px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const tx = W * 0.5;
+    const ty = H * 0.42;
+    const chrom = BASE * 0.008;
+    ctx.fillStyle = "rgba(0, 230, 118, 0.85)";
+    ctx.fillText("! 蔓延 !", tx - chrom, ty + BASE * 0.004);
+    ctx.fillStyle = "rgba(124, 77, 255, 0.85)";
+    ctx.fillText("! 蔓延 !", tx + chrom, ty - BASE * 0.004);
+    ctx.fillStyle = "rgba(255, 255, 255, 1)";
+    ctx.fillText("! 蔓延 !", tx, ty);
+
+    const fs2 = Math.floor(fs * 0.4);
+    ctx.font = "bold " + fs2 + 'px "Microsoft YaHei", sans-serif';
+    const ty2 = ty + fs * 0.9 + BASE * 0.04;
+    ctx.fillStyle = "rgba(105, 240, 174, " + (0.75 + 0.25 * Math.sin(t * 12)) + ")";
+    ctx.fillText("生物侵蚀失控", tx, ty2);
+
+    const fs3 = Math.floor(fs * 0.25);
+    ctx.font = "bold " + fs3 + 'px "Consolas", monospace';
+    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.fillText("CONTAINMENT FAILED // BIOHAZARD", tx, ty2 + fs2 * 1.5);
+
+    const fs4 = Math.max(10, BASE * 0.019);
+    ctx.font = "bold " + fs4 + 'px "Consolas", monospace';
+    ctx.fillStyle = "rgba(0, 230, 118, 0.5)";
+    ctx.fillText(hexStr, tx, H - BASE * 0.06);
+  }
+
+  function drawDissolve(p) {
+    const easeP = 1 - Math.pow(1 - p, 2.5);
+    if (p < 0.6) {
+      const r = Math.max(W, H) * easeP;
+      const grad = ctx.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, r);
+      grad.addColorStop(0, "rgba(230, 255, 235, " + (1 - p / 0.6) + ")");
+      grad.addColorStop(0.42, "rgba(0, 230, 118, " + ((1 - p / 0.6) * 0.75) + ")");
+      grad.addColorStop(0.85, "rgba(124, 77, 255, " + ((1 - p / 0.6) * 0.35) + ")");
+      grad.addColorStop(1, "rgba(124, 77, 255, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    }
+    const whiteAlpha = Math.max(0, 1 - p * 2.2);
+    if (whiteAlpha > 0) {
+      ctx.fillStyle = "rgba(220, 255, 235, " + (whiteAlpha * 0.38) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  drawFn = (t, dt) => {
+    const elapsed = t - startTime;
+    hexTimer -= dt;
+    if (hexTimer <= 0) {
+      hexTimer = 0.05;
+      hexStr = makeHex();
+    }
+
+    if (elapsed < TOTAL_WARN) {
+      drawWarn(t, dt);
+    } else if (elapsed < TOTAL_WARN + WHITE_FLASH) {
+      const p = (elapsed - TOTAL_WARN) / WHITE_FLASH;
+      ctx.fillStyle = "rgba(255, 255, 255, " + (1 - p) + ")";
+      ctx.fillRect(0, 0, W, H);
+    } else if (elapsed < TOTAL) {
+      const p = (elapsed - TOTAL_WARN - WHITE_FLASH) / DISSOLVE;
+      drawDissolve(p);
+    }
+  };
+
+  await sleep(TOTAL * 1000 + 150);
+  drawFn = null;
+}
+
+// =========================================================
+//  阶段 2.5：隐藏二维码
+// =========================================================
+function generateQR() {
+  const canvasEl = document.getElementById("qrCanvas");
+  const hint = document.getElementById("qrHint");
+  if (!canvasEl) return;
+  if (typeof qrcode !== "function") {
+    if (hint) hint.textContent = "扫码不可用，请手动输入密钥";
+    canvasEl.style.display = "none";
+    return;
+  }
+  try {
+    const qr = qrcode(0, "L");
+    qr.addData(PASSPHRASE, "Byte");
+    qr.make();
+    const moduleCount = qr.getModuleCount();
+    const cellSize = 8;
+    const quietZone = cellSize * 4;
+    const size = moduleCount * cellSize + quietZone * 2;
+    canvasEl.width = size;
+    canvasEl.height = size;
+    canvasEl.style.width = size + "px";
+    canvasEl.style.height = size + "px";
+    const c = canvasEl.getContext("2d");
+    c.fillStyle = "#ffffff";
+    c.fillRect(0, 0, size, size);
+    c.fillStyle = "#000000";
+    for (let row = 0; row < moduleCount; row++) {
+      for (let col = 0; col < moduleCount; col++) {
+        if (qr.isDark(row, col)) {
+          c.fillRect(col * cellSize + quietZone, row * cellSize + quietZone, cellSize, cellSize);
+        }
+      }
+    }
+    canvasEl.style.opacity = "0.06";
+    if (hint) hint.textContent = "或使用手机相机扫描下方区域";
+  } catch (e) {
+    console.error("QR generation failed:", e);
+    if (hint) hint.textContent = "扫码不可用，请手动输入密钥";
+    canvasEl.style.display = "none";
+  }
+}
+
+// =========================================================
+//  阶段 2.6：通行密钥门
+// =========================================================
+async function runPassphraseGate() {
+  if (secretInput) {
+    secretInput.style.display = "none";
+    secretInput.classList.remove("active");
+    secretInput.blur();
+  }
+  return new Promise((resolve) => {
+    ctx.clearRect(0, 0, W, H);
+    const gate = document.getElementById("passphraseGate");
+    const input = document.getElementById("passphraseInput");
+    const hint = document.getElementById("passphraseHint");
+    const btn = document.getElementById("passphraseBtn");
+    generateQR();
+    gate.style.display = "flex";
+    input.value = "";
+    hint.textContent = "";
+    hint.style.color = "#fff";
+    requestAnimationFrame(() => {
+      gate.style.opacity = "1";
+      input.focus();
+    });
+    let handled = false;
+    const trySubmit = () => {
+      if (handled) return;
+      const v = input.value;
+      if (v === PASSPHRASE) {
+        handled = true;
+        input.removeEventListener("keydown", onKeyDown);
+        btn.removeEventListener("click", trySubmit);
+        gate.removeEventListener("click", onGateClick);
+        gate.style.opacity = "0";
+        setTimeout(() => { gate.style.display = "none"; resolve(); }, 600);
+      } else {
+        hint.textContent = "密钥错误，请重新输入";
+        hint.style.color = "#ff5252";
+        input.classList.remove("shake");
+        void input.offsetWidth;
+        input.classList.add("shake");
+        input.value = "";
+        setTimeout(() => { if (!handled) input.focus(); }, 50);
+      }
+    };
+    const onKeyDown = (e) => { if (e.key === "Enter") trySubmit(); };
+    const onGateClick = (e) => {
+      if (handled) return;
+      if (e.target === gate || e.target.classList.contains("gate-box")) input.focus();
+    };
+    input.addEventListener("keydown", onKeyDown);
+    btn.addEventListener("click", trySubmit);
+    gate.addEventListener("click", onGateClick);
+  });
+}
+
+// =========================================================
+//  阶段 3：藤蔓光柱升起 → 爆散 → 2029 → 2020 → 2030
+// =========================================================
+async function runFireworks() {
+  function makeGlyphPoints(ch, fontSize) {
+    const c = document.createElement("canvas");
+    c.width = fontSize * 1.2;
+    c.height = fontSize * 1.4;
+    const g = c.getContext("2d");
+    g.font = "bold " + fontSize + 'px "Arial Black", "Arial", sans-serif';
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "#fff";
+    g.fillText(ch, c.width / 2, c.height / 2);
+    const data = g.getImageData(0, 0, c.width, c.height).data;
+    const pts = [];
+    const step = 3;
+    for (let y = 0; y < c.height; y += step) {
+      for (let x = 0; x < c.width; x += step) {
+        const idx = (y * c.width + x) * 4 + 3;
+        if (data[idx] > 80) pts.push({ x: x - c.width / 2, y: y - c.height / 2 });
+      }
+    }
+    const target = 260;
+    if (pts.length === 0) return pts;
+
+    if (pts.length > target) {
+      const out = [];
+      const ratio = pts.length / target;
+      for (let i = 0; i < target; i++) out.push(pts[Math.floor(i * ratio)]);
+      return out;
+    }
+
+    if (pts.length < target) {
+      const out = pts.slice();
+      while (out.length < target) {
+        const base = pts[Math.floor(Math.random() * pts.length)];
+        out.push({
+          x: base.x + rand(-2, 2),
+          y: base.y + rand(-2, 2),
+        });
+      }
+      return out;
+    }
+
+    return pts;
+  }
+
+  const fontSize = Math.floor(BASE * 0.16);
+  const glyph2 = makeGlyphPoints("2", fontSize);
+  const glyph3 = makeGlyphPoints("3", fontSize);
+  const glyph0 = makeGlyphPoints("0", fontSize);
+  const glyph9 = makeGlyphPoints("9", fontSize);
+  const glyph0_forTarget = makeGlyphPoints("0", fontSize);
+
+  const digitGap = fontSize * 0.78;
+  const centerX = W * 0.5;
+  const centerY = H * 0.36;
+
+  function buildTargets(glyphs) {
+    const totalW = (glyphs.length - 1) * digitGap;
+    const targets = [];
+    for (let g = 0; g < glyphs.length; g++) {
+      const offX = centerX - totalW / 2 + g * digitGap;
+      for (const p of glyphs[g]) {
+        targets.push({ x: offX + p.x, y: centerY + p.y, glyph: g });
+      }
+    }
+    return targets;
+  }
+
+  const targets2029 = buildTargets([glyph2, glyph0, glyph2, glyph9]);
+
+  const targets0 = glyph0_forTarget.map((p) => ({
+    x: centerX - digitGap * 1.5 + digitGap * 3 + p.x,
+    y: centerY + p.y,
+  }));
+
+  const targets3 = glyph3.map((p) => ({
+    x: centerX - digitGap * 1.5 + digitGap * 2 + p.x,
+    y: centerY + p.y,
+  }));
+
+  const particles = [];
+  const burstX = centerX;
+  const burstY = centerY;
+
+  const baseY = H * 0.86;
+  const baseW = BASE * 0.14;
+
+  function spawnParticles() {
+    for (let i = 0; i < targets2029.length; i++) {
+      const tgt = targets2029[i];
+      const ang = Math.random() * Math.PI * 2;
+      const speed = rand(60, 340);
+      const colorRoll = Math.random();
+      let color;
+      if (colorRoll < 0.3) color = "#00e676";
+      else if (colorRoll < 0.55) color = "#00c853";
+      else if (colorRoll < 0.72) color = "#69f0ae";
+      else if (colorRoll < 0.88) color = "#7c4dff";
+      else if (colorRoll < 0.96) color = "#b388ff";
+      else color = "#ffffff";
+      particles.push({
+        x: burstX, y: burstY,
+        vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+        tx: tgt.x, ty: tgt.y,
+        color: color, size: rand(1.2, 2.6), alpha: 1,
+        isNine: tgt.glyph === 3,
+        isThirdTwo: tgt.glyph === 2,
+      });
+    }
+  }
+
+  const stars = [];
+  for (let i = 0; i < 140; i++) {
+    stars.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: rand(0.5, 1.5),
+      a: rand(0.2, 0.7),
+      tw: Math.random() * Math.PI * 2,
+      hue: Math.random() < 0.6 ? "0, 230, 118" : "124, 77, 255",
+    });
+  }
+
+  const T_RISE = 1.4;
+  const T_BURST = 0.5;
+  const T_FORM = 1.1;
+  const T_HOLD = 1.3;
+  const T_SWAP = 1.0;
+  const T_SWAP_2 = 0.8;
+  const T_HOLD_0 = 2.0;
+  const T_FADE = 1.6;
+
+  const startTime = performance.now() / 1000;
+  let particlesSpawned = false;
+  let nineSwapped = false;
+  let twoSwapped = false;
+
+  drawFn = (t, dt) => {
+    const elapsed = t - startTime;
+    const camY = (() => {
+      if (elapsed < T_RISE) {
+        const p = elapsed / T_RISE;
+        const e = 1 - Math.pow(1 - p, 2);
+        return e * H * 0.35;
+      }
+      return H * 0.35;
+    })();
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, "#03160a");
+    bgGrad.addColorStop(0.55, "#020c06");
+    bgGrad.addColorStop(1, "#010603");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    for (const s of stars) {
+      s.tw += dt * 2;
+      const y = (s.y + camY * 0.3) % (H + 20) - 10;
+      const a = s.a * (0.6 + 0.4 * Math.sin(s.tw));
+      ctx.beginPath();
+      ctx.arc(s.x, y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + s.hue + ", " + a + ")";
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#010603";
+    ctx.fillRect(0, baseY + camY * 0.3, W, H);
+
+    if (elapsed < T_RISE) {
+      const p = elapsed / T_RISE;
+      const e = 1 - Math.pow(1 - p, 2.2);
+
+      ctx.beginPath();
+      ctx.ellipse(W * 0.5, baseY + camY * 0.3, baseW * (0.8 + p * 0.5), baseW * 0.15, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0, 230, 118, 0.28)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(W * 0.5, baseY + camY * 0.3, baseW * (0.4 + p * 0.3), baseW * 0.08, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(105, 240, 174, 0.65)";
+      ctx.fill();
+
+      const topY = baseY - e * (baseY - burstY);
+      const pillarW = baseW * 0.4;
+      const pillarGrad = ctx.createLinearGradient(0, topY, 0, baseY);
+      pillarGrad.addColorStop(0, "rgba(105, 240, 174, 0.95)");
+      pillarGrad.addColorStop(0.5, "rgba(124, 77, 255, 0.55)");
+      pillarGrad.addColorStop(1, "rgba(0, 230, 118, 0.15)");
+      ctx.fillStyle = pillarGrad;
+      ctx.fillRect(W * 0.5 - pillarW / 2, topY, pillarW, baseY - topY);
+
+      for (let i = 0; i < 2; i++) {
+        const spiralPhase = t * 5 + i * Math.PI;
+        ctx.beginPath();
+        for (let j = 0; j <= 32; j++) {
+          const yy = topY + (baseY - topY) * (j / 32);
+          const xOff = Math.sin(spiralPhase + (j / 32) * Math.PI * 4) * pillarW * 0.45;
+          if (j === 0) ctx.moveTo(W * 0.5 + xOff, yy);
+          else ctx.lineTo(W * 0.5 + xOff, yy);
+        }
+        ctx.strokeStyle = i === 0 ? "rgba(0, 230, 118, 0.75)" : "rgba(124, 77, 255, 0.75)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.arc(W * 0.5, topY, BASE * 0.024, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 1)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(W * 0.5, topY, BASE * 0.05, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0, 230, 118, 0.5)";
+      ctx.fill();
+
+      for (let i = 1; i <= 10; i++) {
+        const pp = Math.max(0, e - i * 0.035);
+        const yy = baseY - pp * (baseY - burstY);
+        ctx.beginPath();
+        ctx.arc(W * 0.5, yy, BASE * 0.008 * (1 - i / 12), 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(105, 240, 174, " + (0.4 * (1 - i / 12)) + ")";
+        ctx.fill();
+      }
+      return;
+    }
+
+    if (!particlesSpawned) {
+      particlesSpawned = true;
+      spawnParticles();
+    }
+
+    const afterBurst = elapsed - T_RISE;
+
+    if (afterBurst < 0.25) {
+      const a = (1 - afterBurst / 0.25) * 0.75;
+      const g = ctx.createRadialGradient(burstX, burstY, 0, burstX, burstY, BASE * 0.55);
+      g.addColorStop(0, "rgba(105, 240, 174, " + a + ")");
+      g.addColorStop(0.5, "rgba(124, 77, 255, " + (a * 0.5) + ")");
+      g.addColorStop(1, "rgba(124, 77, 255, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (afterBurst < 0.5) {
+      const rp = afterBurst / 0.5;
+      ctx.beginPath();
+      ctx.arc(burstX, burstY, BASE * 0.04 + rp * BASE * 0.4, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(105, 240, 174, " + ((1 - rp) * 0.85) + ")";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    // ① 9 → 0（第四位）
+    if (!nineSwapped && afterBurst > T_BURST + T_FORM + T_HOLD) {
+      nineSwapped = true;
+      let k9 = 0;
+      for (const p of particles) {
+        if (p.isNine) {
+          const ang = Math.random() * Math.PI * 2;
+          const speed = rand(80, 280);
+          p.vx = Math.cos(ang) * speed;
+          p.vy = Math.sin(ang) * speed;
+          const tgt = targets0[k9 % targets0.length];
+          p.tx = tgt.x;
+          p.ty = tgt.y;
+          k9++;
+        }
+      }
+    }
+
+    // ② 2 → 3（第三位）
+    if (!twoSwapped && afterBurst > T_BURST + T_FORM + T_HOLD + T_SWAP) {
+      twoSwapped = true;
+      let k3 = 0;
+      for (const p of particles) {
+        if (p.isThirdTwo) {
+          const ang = Math.random() * Math.PI * 2;
+          const speed = rand(80, 280);
+          p.vx = Math.cos(ang) * speed;
+          p.vy = Math.sin(ang) * speed;
+          const tgt = targets3[k3 % targets3.length];
+          p.tx = tgt.x;
+          p.ty = tgt.y;
+          k3++;
+        }
+      }
+    }
+
+    const fadeStart = T_BURST + T_FORM + T_HOLD + T_SWAP + T_SWAP_2 + T_HOLD_0;
+    const fadeEnd = fadeStart + T_FADE;
+    let allFaded = true;
+
+    for (const p of particles) {
+      if (afterBurst < T_BURST) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= (1 - 1.8 * dt);
+        p.vy *= (1 - 1.8 * dt);
+      } else {
+        let pull = 3.6;
+        if (p.isNine && nineSwapped) pull = 5.2;
+        if (p.isThirdTwo && twoSwapped) pull = 5.2;
+        p.vx += (p.tx - p.x) * pull * dt;
+        p.vy += (p.ty - p.y) * pull * dt;
+        p.vx *= (1 - 2.4 * dt);
+        p.vy *= (1 - 2.4 * dt);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+      }
+
+      if (afterBurst > fadeStart) {
+        const fp = Math.min(1, (afterBurst - fadeStart) / T_FADE);
+        p.alpha = 1 - fp;
+        p.x += rand(-0.6, 0.6) * dt * 60;
+        p.y += rand(-1.0, 0.4) * dt * 60;
+        if (p.alpha > 0.02) allFaded = false;
+      } else {
+        p.alpha = 1;
+        allFaded = false;
+      }
+
+      if (p.alpha > 0.01) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.alpha;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.alpha * 0.18;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    if (afterBurst > fadeEnd + 0.3 || allFaded) {
+      drawFn = null;
+      ctx.clearRect(0, 0, W, H);
+    }
+  };
+
+  await sleep((T_RISE + T_BURST + T_FORM + T_HOLD + T_SWAP + T_SWAP_2 + T_HOLD_0 + T_FADE + 0.4) * 1000);
+  drawFn = null;
+  ctx.clearRect(0, 0, W, H);
+}
+
+// =========================================================
+//  阶段 4：弹幕
+// =========================================================
+async function runDanmaku() {
+  const laneCount = 8;
+  const spawnInterval = 260;
+  const baseSpeed = 200;
+  let spawning = true;
+  const laneLastSpawn = new Array(laneCount).fill(-100);
+
+  function spawnOne() {
+    const now = performance.now() / 1000;
+    const candidates = [];
+    for (let i = 0; i < laneCount; i++) {
+      if (now - laneLastSpawn[i] > 0.55) candidates.push(i);
+    }
+    if (candidates.length === 0) return;
+    const lane = candidates[Math.floor(Math.random() * candidates.length)];
+    laneLastSpawn[lane] = now;
+
+    const text = BLESSING_POOL[Math.floor(Math.random() * BLESSING_POOL.length)];
+    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    const fs = 30 + randInt(-4, 4);
+
+    const el = document.createElement("div");
+    el.className = "danmaku";
+    el.textContent = text;
+    el.style.color = color;
+    el.style.fontSize = fs + "px";
+    el.style.transform = "translate(" + (W + 30) + "px, -1000px)";
+    danmakuLayer.appendChild(el);
+
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const laneHeight = H / laneCount;
+    const y = lane * laneHeight + (laneHeight - h) / 2;
+    const startX = W + 30;
+    const endX = -w - 30;
+    const speed = baseSpeed + Math.random() * 140;
+    const duration = (startX - endX) / speed;
+
+    el.style.transform = "translate(" + startX + "px, " + y + "px)";
+    el.getBoundingClientRect();
+    el.style.transition = "transform " + duration + "s linear";
+    el.style.transform = "translate(" + endX + "px, " + y + "px)";
+    setTimeout(() => el.remove(), duration * 1000 + 200);
+  }
+
+  const spawnLoop = setInterval(() => {
+    if (spawning) spawnOne();
+  }, spawnInterval);
+
+  await sleep(DANMAKU_HOLD);
+  spawning = false;
+  clearInterval(spawnLoop);
+
+  while (danmakuLayer.children.length > 0) {
+    await sleep(100);
+  }
+  danmakuLayer.style.opacity = "0";
+  await sleep(600);
+}
+
+// =========================================================
+//  阶段 5：翡翠绿连笔写出"元旦快乐！" + 英文解码
+// =========================================================
+async function runDotWriting() {
+  const CN_TEXT = "元旦快乐！";
+  const EN_TEXT = "HAPPY NEW YEAR!";
+  const RANDOM_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+
+  const cnFontSize = Math.floor(BASE * 0.145);
+  const enFontSize = Math.floor(cnFontSize * 0.42);
+
+  ctx.font = "bold " + cnFontSize + 'px "Microsoft YaHei", sans-serif';
+  const cnTotalW = ctx.measureText(CN_TEXT).width;
+  const cnStartX = W * 0.5 - cnTotalW * 0.5;
+  const cnY = H * 0.40;
+  const cnPositions = [];
+  for (let i = 0; i < CN_TEXT.length; i++) {
+    const prefix = CN_TEXT.substr(0, i + 1);
+    const prefixW = ctx.measureText(prefix).width;
+    const ch = CN_TEXT.substr(i, 1);
+    const chW = ctx.measureText(ch).width;
+    cnPositions.push({ x: cnStartX + prefixW - chW, y: cnY });
+  }
+
+  ctx.font = "bold " + enFontSize + 'px "Consolas", monospace';
+  const enTotalW = ctx.measureText(EN_TEXT).width;
+  const enStartX = W * 0.5 - enTotalW * 0.5;
+  const enY = H * 0.54;
+  const enPositions = [];
+  for (let i = 0; i < EN_TEXT.length; i++) {
+    const prefix = EN_TEXT.substr(0, i + 1);
+    const prefixW = ctx.measureText(prefix).width;
+    const ch = EN_TEXT.substr(i, 1);
+    const chW = ctx.measureText(ch).width;
+    enPositions.push({ x: enStartX + prefixW - chW, y: enY });
+  }
+
+  const pathPoints = [];
+  pathPoints.push({ x: cnPositions[0].x - cnFontSize * 0.35, y: cnY + cnFontSize * 0.18 });
+  for (let i = 0; i < cnPositions.length; i++) {
+    pathPoints.push({ x: cnPositions[i].x + cnFontSize * 0.5, y: cnY + cnFontSize * 0.05 });
+    if (i < cnPositions.length - 1) {
+      pathPoints.push({
+        x: (cnPositions[i].x + cnPositions[i + 1].x) * 0.5 + cnFontSize * 0.5,
+        y: cnY - cnFontSize * 0.12,
+      });
+    }
+  }
+  pathPoints.push({ x: cnPositions[cnPositions.length - 1].x + cnFontSize * 1.05, y: cnY + cnFontSize * 0.18 });
+
+  let totalLen = 0;
+  const segLens = [];
+  for (let i = 0; i < pathPoints.length - 1; i++) {
+    const dx = pathPoints[i + 1].x - pathPoints[i].x;
+    const dy = pathPoints[i + 1].y - pathPoints[i].y;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    segLens.push(d);
+    totalLen += d;
+  }
+
+  function samplePath(dist) {
+    let acc = 0;
+    for (let i = 0; i < segLens.length; i++) {
+      if (dist <= acc + segLens[i] || i === segLens.length - 1) {
+        const local = Math.max(0, Math.min(1, (dist - acc) / segLens[i]));
+        return {
+          x: pathPoints[i].x + (pathPoints[i + 1].x - pathPoints[i].x) * local,
+          y: pathPoints[i].y + (pathPoints[i + 1].y - pathPoints[i].y) * local,
+        };
+      }
+      acc += segLens[i];
+    }
+    return pathPoints[pathPoints.length - 1];
+  }
+
+  const cnAlpha = new Array(CN_TEXT.length).fill(0);
+  const cnTriggered = new Array(CN_TEXT.length).fill(false);
+  const trail = [];
+
+  const DOT_TRAVEL_TIME = 2.3;
+  const CN_FADE_TIME = 0.45;
+  const TRAIL_FADE_TIME = 0.25;
+
+  let dotVisible = true;
+  let dotPos = { x: pathPoints[0].x, y: pathPoints[0].y };
+  let travelDist = 0;
+  let trailAlpha = 1.0;
+
+  let enLocked = 0;
+  const enCurrent = new Array(EN_TEXT.length).fill(" ");
+  let enTimer = 0;
+
+  const EN_DECODE_TICK = 0.045;
+  const EN_CHAR_LOCK_TIME = 0.085;
+  const HOLD_AFTER_TIME = 2.2;
+  const FADE_OUT_BLACK_TIME = 1.6;
+
+  let phase = "cn";
+  let phaseTime = 0;
+  let writingStart = performance.now() / 1000;
+
+  let resolveDone;
+  const donePromise = new Promise((r) => (resolveDone = r));
+
+  drawFn = (t, dt) => {
+    const elapsed = t - writingStart;
+
+    if (phase === "cn") {
+      const travelSpeed = totalLen / DOT_TRAVEL_TIME;
+      travelDist = Math.min(totalLen, elapsed * travelSpeed);
+      dotPos = samplePath(travelDist);
+      trail.push({ x: dotPos.x, y: dotPos.y });
+      if (trail.length > 90) trail.shift();
+
+      for (let i = 0; i < cnPositions.length; i++) {
+        if (!cnTriggered[i]) {
+          const cx = cnPositions[i].x + cnFontSize * 0.5;
+          if (dotPos.x >= cx - cnFontSize * 0.15) cnTriggered[i] = true;
+        }
+        if (cnTriggered[i]) cnAlpha[i] = Math.min(1, cnAlpha[i] + dt / CN_FADE_TIME);
+      }
+
+      if (travelDist >= totalLen && cnAlpha[cnAlpha.length - 1] >= 1) {
+        phase = "en";
+        phaseTime = 0;
+        dotVisible = false;
+        enLocked = 0;
+        for (let i = 0; i < EN_TEXT.length; i++) {
+          enCurrent[i] = EN_TEXT.substr(i, 1) === " " ? " " : RANDOM_CHARS[Math.floor(Math.random() * RANDOM_CHARS.length)];
+        }
+        enTimer = EN_DECODE_TICK;
+      }
+    } else if (phase === "en") {
+      phaseTime += dt;
+      if (trailAlpha > 0) trailAlpha = Math.max(0, trailAlpha - dt / TRAIL_FADE_TIME);
+      enTimer -= dt;
+      if (enTimer <= 0) {
+        enTimer = EN_DECODE_TICK;
+        for (let i = 0; i < EN_TEXT.length; i++) {
+          if (i < enLocked) enCurrent[i] = EN_TEXT.substr(i, 1);
+          else if (EN_TEXT.substr(i, 1) !== " ")
+            enCurrent[i] = RANDOM_CHARS[Math.floor(Math.random() * RANDOM_CHARS.length)];
+        }
+      }
+      if (phaseTime >= EN_CHAR_LOCK_TIME) {
+        enLocked++;
+        phaseTime = 0;
+        if (enLocked >= EN_TEXT.length) {
+          phase = "hold";
+          phaseTime = 0;
+        }
+      }
+    } else if (phase === "hold") {
+      phaseTime += dt;
+      if (phaseTime >= HOLD_AFTER_TIME) { phase = "fade"; phaseTime = 0; }
+    } else if (phase === "fade") {
+      phaseTime += dt;
+      if (phaseTime >= FADE_OUT_BLACK_TIME) phase = "done";
+    }
+
+    if (trail.length > 1 && trailAlpha > 0) {
+      for (let i = 1; i < trail.length; i++) {
+        const a = (i / trail.length) * 0.8 * trailAlpha;
+        ctx.beginPath();
+        ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+        ctx.lineTo(trail[i].x, trail[i].y);
+        ctx.strokeStyle = "rgba(0, 230, 118, " + a + ")";
+        ctx.lineWidth = BASE * 0.006 * (0.4 + i / trail.length);
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+    }
+
+    ctx.font = "bold " + cnFontSize + 'px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i < CN_TEXT.length; i++) {
+      const ch = CN_TEXT.substr(i, 1);
+      const a = cnAlpha[i];
+      if (a <= 0) continue;
+      const pos = cnPositions[i];
+      ctx.fillStyle = "rgba(0, 200, 83, " + (a * 0.35) + ")";
+      ctx.fillText(ch, pos.x, pos.y);
+      ctx.fillStyle = "rgba(105, 240, 174, " + (a * 0.65) + ")";
+      ctx.fillText(ch, pos.x, pos.y);
+      ctx.fillStyle = "rgba(255, 255, 255, " + a + ")";
+      ctx.fillText(ch, pos.x, pos.y);
+    }
+
+    if (dotVisible) {
+      const base = BASE;
+      for (let i = 0; i < trail.length; i += 3) {
+        const tt = i / trail.length;
+        ctx.beginPath();
+        ctx.arc(trail[i].x, trail[i].y, base * 0.0055 * (0.6 + tt * 0.6), 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 230, 118, " + (tt * 0.4) + ")";
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(dotPos.x, dotPos.y, base * 0.031, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0, 230, 118, 0.15)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(dotPos.x, dotPos.y, base * 0.017, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0, 230, 118, 0.4)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(dotPos.x, dotPos.y, base * 0.007, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 1)";
+      ctx.fill();
+    }
+
+    if (phase === "en" || phase === "hold" || phase === "fade") {
+      ctx.font = "bold " + enFontSize + 'px "Consolas", monospace';
+      for (let i = 0; i < EN_TEXT.length; i++) {
+        const ch = enCurrent[i];
+        if (!ch) continue;
+        const col = i < enLocked ? "rgba(105, 240, 174, 0.95)" : "rgba(124, 77, 255, 0.75)";
+        ctx.fillStyle = col;
+        ctx.fillText(ch, enPositions[i].x, enPositions[i].y);
+      }
+    }
+
+    if (phase === "fade") {
+      const p = Math.min(1, phaseTime / FADE_OUT_BLACK_TIME);
+      ctx.fillStyle = "rgba(0,0,0," + p + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (phase === "done") {
+      drawFn = null;
+      resolveDone();
+    }
+  };
+
+  await donePromise;
+}
+
+// =========================================================
+//  阶段 6：黑屏 → 2030元旦快乐（长淡入，停 5s，淡出）→ 退出全屏
+// =========================================================
+async function runFinale() {
+  const newYear = document.getElementById("newYearLabel");
+
+  blackScreen.style.display = "block";
+  await nextFrame();
+  blackScreen.style.opacity = "1";
+  await sleep(700);
+
+  newYear.style.display = "flex";
+  await nextFrame();
+  newYear.style.transition = "opacity 2.5s ease";
+  newYear.style.opacity = "1";
+  await sleep(2500);
+  await sleep(5000);
+  newYear.style.transition = "opacity 0.8s ease";
+  newYear.style.opacity = "0";
+  await sleep(900);
+
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    }
+  } catch (e) {}
+}
+
+// =========================================================
+//  日期检查：2029-12-31 ~ 2030-01-01 两天可打开
+// =========================================================
+function isTargetDate() {
+  if (new URLSearchParams(location.search).get("test") === "1") return true;
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
+  const isStart = y === RANGE_START.year && m === RANGE_START.month && d === RANGE_START.day;
+  const isEnd = y === RANGE_END.year && m === RANGE_END.month && d === RANGE_END.day;
+  return isStart || isEnd;
+}
+
+// =========================================================
+//  隐藏后门：点击"2029"中的"9"后启用输入框
+// =========================================================
+function startSecretInput() {
+  if (!secretInput) return;
+  secretInput.value = "";
+  secretInput.style.display = "block";
+  secretInput.classList.add("active");
+  const target = "run -s";
+
+  const onInput = () => {
+    const v = secretInput.value;
+    if (v === target) {
+      secretInput.removeEventListener("input", onInput);
+      secretInput.blur();
+      secretInput.style.display = "none";
+      secretInput.classList.remove("active");
+      secretInput.setAttribute("tabindex", "-1");
+      wrongDate.style.opacity = "0";
+      setTimeout(() => {
+        wrongDate.style.display = "none";
+        run(true);
+      }, 500);
+      return;
+    }
+    if (!target.startsWith(v)) secretInput.value = "";
+  };
+
+  secretInput.addEventListener("input", onInput);
+  secretInput.focus();
+}
+
+// =========================================================
+//  主流程
+// =========================================================
+async function run(skipDateCheck = false) {
+  if (!skipDateCheck && !isTargetDate()) {
+    const mobile = isMobileDevice();
+    const secretSpanHtml = '<span id="secretClick" style="pointer-events: auto; cursor: pointer;">9</span>';
+    const startYearHtml = '202' + secretSpanHtml + '年' + RANGE_START.month + '月' + RANGE_START.day + '日';
+    const endYearStr = RANGE_END.year + '年' + RANGE_END.month + '月' + RANGE_END.day + '日';
+
+    if (mobile) {
+      wrongDate.classList.add("mobile");
+      wrongDate.innerHTML =
+        '<div class="wrong-line">请在</div>' +
+        '<div class="wrong-line">' + startYearHtml + '</div>' +
+        '<div class="wrong-line">至 ' + endYearStr + '</div>' +
+        '<div class="wrong-line">期间打开</div>';
+    } else {
+      wrongDate.classList.remove("mobile");
+      wrongDate.innerHTML =
+        '请在 ' + startYearHtml + ' 至 ' + endYearStr + ' 期间打开';
+    }
+
+    wrongDate.style.display = "flex";
+    await nextFrame();
+    wrongDate.style.opacity = "1";
+
+    if (secretInput) {
+      secretInput.style.display = "none";
+      secretInput.classList.remove("active");
+    }
+    const secretSpan = document.getElementById("secretClick");
+    if (secretSpan) {
+      secretSpan.addEventListener("click", () => startSecretInput());
+    }
+    return;
+  }
+
+  if (secretInput) {
+    secretInput.style.display = "none";
+    secretInput.classList.remove("active");
+  }
+
+  await runLoading();
+  await runWarning();
+  await runPassphraseGate();
+  await runFireworks();
+  await runDanmaku();
+  await runDotWriting();
+  await runFinale();
+}
+
+// =========================================================
+//  启动
+// =========================================================
+async function start() {
+  startOverlay.style.opacity = "0";
+  await sleep(400);
+  startOverlay.style.display = "none";
+  try {
+    if (document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch (e) {}
+  await sleep(100);
+  resize();
+  await run();
+}
+
+startOverlay.addEventListener("click", start);
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+});
+</script>
+</body>
+</html>
